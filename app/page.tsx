@@ -28,6 +28,11 @@ export default function HomePage() {
   const [negotiationFilter, setNegotiationFilter] = useState<
     "all" | "none" | "in_progress" | "closed" | "rejected"
   >("all");
+  const [editingNoteLead, setEditingNoteLead] = useState<{
+    id: number;
+    name: string;
+    notes: string;
+  } | null>(null);
 
   // Query: Fetch all leads
   const { data: leads = [], isLoading: loadingLeads } = useQuery<Lead[]>({
@@ -703,18 +708,49 @@ export default function HomePage() {
 
                       {/* Note */}
                       <td className="px-4 py-3.5 align-middle">
-                        <input
-                          type="text"
-                          defaultValue={lead.notes ?? ""}
-                          placeholder="Aggiungi nota..."
-                          onBlur={(e) => {
-                            const newNotes = e.target.value.trim() || null;
-                            if (newNotes !== (lead.notes ?? null)) {
-                              updateLead(lead.id, { notes: newNotes });
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            key={lead.notes ?? ""}
+                            type="text"
+                            defaultValue={lead.notes ?? ""}
+                            placeholder="Aggiungi nota..."
+                            onBlur={(e) => {
+                              const newNotes = e.target.value.trim() || null;
+                              if (newNotes !== (lead.notes ?? null)) {
+                                updateLead(lead.id, { notes: newNotes });
+                              }
+                            }}
+                            className="h-8 w-44 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 text-xs text-zinc-300 placeholder-zinc-600 transition-colors duration-150 focus:border-zinc-600 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            title="Espandi note"
+                            onClick={() =>
+                              setEditingNoteLead({
+                                id: lead.id,
+                                name: lead.name,
+                                notes: lead.notes ?? "",
+                              })
                             }
-                          }}
-                          className="h-8 w-44 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 text-xs text-zinc-300 placeholder-zinc-600 transition-colors duration-150 focus:border-zinc-600 focus:outline-none"
-                        />
+                            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-zinc-400 transition-colors duration-150 hover:border-zinc-700 hover:text-zinc-200"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="h-3.5 w-3.5"
+                            >
+                              <polyline points="15 3 21 3 21 9" />
+                              <polyline points="9 21 3 21 3 15" />
+                              <line x1="21" y1="3" x2="14" y2="10" />
+                              <line x1="3" y1="21" x2="10" y2="14" />
+                            </svg>
+                          </button>
+                        </div>
                       </td>
 
                       {/* Azioni */}
@@ -735,6 +771,71 @@ export default function HomePage() {
           </div>
         </section>
       </main>
+
+      {editingNoteLead && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          onClick={() => setEditingNoteLead(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-medium text-zinc-100">
+                  Note — {editingNoteLead.name}
+                </h3>
+                <p className="text-xs text-zinc-500">
+                  Visualizza o modifica comodamente le note del lead.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingNoteLead(null)}
+                className="cursor-pointer rounded-md p-1 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+                aria-label="Chiudi popup"
+              >
+                ✕
+              </button>
+            </div>
+
+            <textarea
+              rows={8}
+              autoFocus
+              value={editingNoteLead.notes}
+              onChange={(e) =>
+                setEditingNoteLead((prev) =>
+                  prev ? { ...prev, notes: e.target.value } : null
+                )
+              }
+              placeholder="Scrivi qui le note sul lead..."
+              className="w-full resize-y rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-sm text-zinc-200 placeholder-zinc-600 focus:border-zinc-600 focus:outline-none"
+            />
+
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingNoteLead(null)}
+                className="cursor-pointer rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:text-zinc-100"
+              >
+                Annulla
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const trimmed = editingNoteLead.notes.trim() || null;
+                  updateLead(editingNoteLead.id, { notes: trimmed });
+                  setEditingNoteLead(null);
+                }}
+                className="cursor-pointer rounded-md bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-950 transition-colors hover:bg-white"
+              >
+                Salva note
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
